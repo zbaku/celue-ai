@@ -1,0 +1,11 @@
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+.kotlin/
+__pycache__/
+
+# 视觉伴侣（superpowers brainstorming）
+.superpowers/

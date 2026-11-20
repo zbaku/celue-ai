@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "context": {
+    "maxRoundsBeforeSummary": 5,
+    "toolOutputMaxChars": 32000,
+    "summaryMaxChars": 200,
+    "memoryTopK": 5,
+    "maxInputTokens": 32000,
+    "maxRecentMessages": 10
+  }
+}

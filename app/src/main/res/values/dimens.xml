@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 预测卡、复盘卡左侧标签列宽：英文标签更长 -->
+    <dimen name="card_label_width">78dp</dimen>
+</resources>
