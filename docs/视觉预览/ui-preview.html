@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>celue-ai UI 精简重塑前后视觉对比预览</title>
+<style>
+  :root {
+    --bg: #0B1020;
+    --bg-top: #151D3D;
+    --card: #182042;
+    --card-end: #10172F;
+    --raise: rgba(255,255,255,0.06);
+    --raise2: rgba(255,255,255,0.10);
+    --text: #F2F4FF;
+    --dim: rgba(227,231,255,0.72);
+    --faint: rgba(227,231,255,0.44);
+    --line: rgba(255,255,255,0.10);
+    --gold: #F5C76B;
+    --on-gold: #15110A;
+    --live: #FF4D5E;
+    --ok: #3DD6C6;
+    --rim: rgba(255,255,255,0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 12%, rgba(245,185,66,0.12), transparent 45%),
+                radial-gradient(circle at 82% 85%, rgba(61,214,198,0.10), transparent 45%),
+                linear-gradient(180deg, #090D1A 0%, #0E152D 100%);
+    color: var(--text);
+    font-family: "Noto Sans CJK SC", "WenQuanYi Micro Hei", system-ui, -apple-system, sans-serif;
+    padding: 28px 32px;
+    min-height: 100vh;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 22px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    color: var(--text);
+  }
+  .header .sub {
+    font-size: 13px;
+    color: var(--dim);
+    margin-top: 4px;
+  }
+  .badge-top {
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(245,199,107,0.15);
+    color: var(--gold);
+    border: 1px solid rgba(245,199,107,0.35);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 40px 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  .col-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .col-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+  .col-label.before {
+    background: rgba(255,77,94,0.12);
+    border: 1px solid rgba(255,77,94,0.30);
+    color: #FF8A95;
+  }
+  .col-label.after {
+    background: rgba(61,214,198,0.12);
+    border: 1px solid rgba(61,214,198,0.32);
+    color: #6EE7D8;
+  }
+  .arrow-col {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 520px;
+    font-size: 24px;
+    color: var(--gold);
+    opacity: 0.85;
+  }
+  .phone {
+    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg) 100%);
+    border: 1px solid var(--rim);
+    border-radius: 26px;
+    padding: 18px;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.45);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .phone.light {
+    background: linear-gradient(180deg, #E2E8F6 0%, #EEF1F8 100%);
+    color: #141A2E;
+    border-color: rgba(20,26,46,0.15);
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 2px 6px;
+  }
+  .topbar .title { font-size: 16.5px; font-weight: 700; }
+  .topbar .subtitle { font-size: 11.5px; color: var(--faint); margin-top: 2px; }
+  .icon-btn {
+    width: 30px; height: 30px; border-radius: 10px;
+    background: var(--raise); display: grid; place-items: center;
+    font-size: 13px; color: var(--dim);
+  }
+  .glass-card {
+    background: linear-gradient(155deg, var(--card) 0%, var(--card-end) 100%);
+    border: 1px solid var(--rim);
+    border-radius: 16px;
+    padding: 13px 14px;
+  }
+  .phone.light .glass-card {
+    background: linear-gradient(155deg, #FFFFFF 0%, #F6F8FD 100%);
+    border-color: rgba(16,24,60,0.10);
+    box-shadow: 0 4px 14px rgba(20,30,70,0.06);
+  }
+  .meta-row {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px; color: var(--faint);
+  }
+  .pill {
+    display: inline-flex; align-items: center;
+    padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700;
+  }
+  .pill-faint { background: var(--raise2); color: var(--faint); }
+  .pill-gold { background: rgba(245,199,107,0.18); color: var(--gold); }
+  .pill-red { background: rgba(255,77,94,0.18); color: #FF7B87; }
+  .pill-ok { background: rgba(61,214,198,0.18); color: var(--ok); }
+  .removed-box {
+    border: 1px dashed rgba(255,77,94,0.65);
+    background: rgba(255,77,94,0.06);
+    border-radius: 12px;
+    padding: 10px 12px;
+    position: relative;
+  }
+  .removed-tag {
+    position: absolute; top: -9px; right: 10px;
+    background: #C93040; color: #FFF;
+    font-size: 10px; font-weight: 700;
+    padding: 1px 7px; border-radius: 999px;
+  }
+  .kept-box {
+    border: 1px solid rgba(61,214,198,0.35);
+    background: rgba(61,214,198,0.05);
+    border-radius: 12px;
+    padding: 10px 12px;
+    position: relative;
+  }
+  .kept-tag {
+    position: absolute; top: -9px; right: 10px;
+    background: #1B8E82; color: #FFF;
+    font-size: 10px; font-weight: 700;
+    padding: 1px 7px; border-radius: 999px;
+  }
+  .flat-sec {
+    padding: 2px 2px;
+  }
+  .hairline {
+    height: 1px;
+    background: var(--line);
+    width: 100%;
+  }
+  .sec-title {
+    font-size: 12.5px; font-weight: 700; color: var(--gold);
+    letter-spacing: 0.4px; margin-bottom: 6px;
+  }
+  .prose {
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: var(--text);
+  }
+  .prose-dim {
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--dim);
+  }
+  .step-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    font-size: 13px; line-height: 1.6; margin-top: 7px;
+  }
+  .step-num {
+    width: 21px; height: 21px; border-radius: 50%;
+    background: var(--raise2); color: var(--gold);
+    font-size: 11.5px; font-weight: 700;
+    display: grid; place-items: center; flex-shrink: 0; margin-top: 2px;
+  }
+  .four-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    background: var(--raise); padding: 8px; border-radius: 9px;
+  }
+  .four-cell .lbl { font-size: 9.5px; color: var(--faint); font-weight: 700; }
+  .four-cell .val { font-size: 11.5px; color: var(--text); font-weight: 600; margin-top: 1px; }
+  .sub-group {
+    background: var(--raise); border-radius: 14px; overflow: hidden;
+  }
+  .sub-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 13px; font-size: 13px;
+  }
+  .sub-row + .sub-row { border-top: 1px solid var(--line); }
+  .sub-row .sub-desc { font-size: 11.5px; color: var(--faint); margin-top: 2px; }
+  .btn-gold {
+    width: 100%; padding: 11px; border-radius: 14px;
+    text-align: center; font-size: 14px; font-weight: 700;
+  }
+  .btn-gold.disabled {
+    background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.32);
+    border: 1px dashed rgba(255,77,94,0.55);
+  }
+  .btn-gold.enabled {
+    background: linear-gradient(135deg, #F8D37E 0%, #DFAA45 100%);
+    color: var(--on-gold);
+    box-shadow: 0 6px 20px rgba(245,199,107,0.28);
+  }
+  .balls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .ball-col { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .ball {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 12px; font-weight: 700; color: #FFF;
+  }
+  .ball.red { background: radial-gradient(circle at 30% 30%, #FF6B78, #C82333); }
+  .ball.blue { background: radial-gradient(circle at 30% 30%, #5CA9FF, #1D64C8); }
+  .ball.green { background: radial-gradient(circle at 30% 30%, #4CD99B, #1A8F5C); }
+  .ball-z { font-size: 10px; color: var(--dim); }
+  .basis-line { margin-top: 4px; font-size: 12px; color: var(--dim); }
+  .basis-line strong { color: var(--text); }
+  .play-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12.5px; padding: 6px 0; border-top: 1px solid var(--line);
+  }
+  .play-row:first-child { border-top: none; padding-top: 0; }
+  .code-box {
+    font-family: monospace; font-size: 11px; color: var(--dim);
+    background: var(--raise); padding: 8px 10px; border-radius: 9px;
+    line-height: 1.45;
+  }
+  .note-footer {
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--line);
+    font-size: 12.5px;
+    color: var(--dim);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+  .phone.light .meta-row, .phone.light .topbar .subtitle, .phone.light .sub-row .sub-desc { color: #5B6378; }
+  .phone.light .basis-line strong { color: #141A2E; }
+  .phone.light .ball-z { color: #4A546E; }
+</style>
+</head>
+<body>
+
+<!-- VIEW 1: 策略列表 / 详情 / 经验提醒 -->
+<div id="view-strategy" class="view-panel">
+  <div class="header">
+    <div>
+      <h1>预览 1/3 · 策略列表与详情页（改前 vs 改后）</h1>
+      <div class="sub">正文直接平铺「简介与挑法打法（method）」与「经验提醒」，移除量化四件套/旧策略判别/硬规则锁定，「使用此策略」按钮全量解锁</div>
+    </div>
+    <div class="badge-top">无卡片冗余包裹 · 按钮全面可用</div>
+  </div>
+
+  <div class="compare-grid">
+    <div class="col-wrap">
+      <div class="col-label before"><span>改前（旧版）</span><span>规则绑架、按钮锁死与冗余提示</span></div>
+      <div class="phone">
+        <div class="topbar">
+          <div class="icon-btn">‹</div>
+          <div style="text-align:center"><div class="title">波尾温码平衡打法</div></div>
+          <div class="icon-btn">✎</div>
+        </div>
+        <div class="meta-row">
+          <span>新澳六合彩</span><span>v2</span><span>11月19日更新</span>
+          <span class="pill pill-faint" style="margin-left:auto">旧策略</span>
+        </div>
+        <div class="removed-box">
+          <span class="removed-tag">拟移除</span>
+          <div style="font-size:12.5px;font-weight:700;color:var(--dim)">旧版兼容策略 / 暂无量化规则定义</div>
+          <div style="font-size:11px;color:var(--faint);margin-top:3px">当 ruleJson 为空时提示旧策略，无法启用</div>
+        </div>
+        <div class="removed-box">
+          <span class="removed-tag">拟移除</span>
+          <div class="four-grid">
+            <div class="four-cell"><div class="lbl">DATA</div><div class="val">尾数遗漏, 波色期数</div></div>
+            <div class="four-cell"><div class="lbl">COND</div><div class="val">红波 ∧ 非0头</div></div>
+            <div class="four-cell"><div class="lbl">GROUPS</div><div class="val">特码10码 + 2连肖</div></div>
+            <div class="four-cell"><div class="lbl">MERGE</div><div class="val">分层合流</div></div>
+          </div>
+          <div class="code-box" style="margin-top:6px">规范规则: {"score":[{"metric":"遗漏","w":1.5}],"k":10}</div>
+        </div>
+        <div class="flat-sec">
+          <div class="sec-title">做法</div>
+          <div style="font-size:13px;line-height:1.5">结合近 30 期波色、头尾遗漏统计独立选出温码区间。</div>
+        </div>
+        <div class="removed-box">
+          <span class="removed-tag">净化标签</span>
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px">
+            <strong>经验与教训（1）</strong><span style="color:var(--gold)">自动验证</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:11.5px">
+            <span class="pill pill-red">硬规则</span><span>同肖特码不超过 2 个（触发 3 次）</span>
+          </div>
+        </div>
+        <div class="sub-group">
+          <div class="sub-row">
+            <div><div>往期复盘</div><div class="sub-desc">1 条 · 314期 命中 · <span style="color:#FF8A95">继续使用</span></div></div>
+            <span style="color:var(--faint)">›</span>
+          </div>
+        </div>
+        <div class="btn-gold disabled">使用此策略（ruleJson 为空被禁用！）</div>
+      </div>
+    </div>
+
+    <div class="arrow-col">➔</div>
+
+    <div class="col-wrap">
+      <div class="col-label after"><span>改后（清零重塑）</span><span>清爽平铺挑法打法 · 立即可用</span></div>
+      <div class="phone">
+        <div class="topbar">
+          <div class="icon-btn">‹</div>
+          <div style="text-align:center"><div class="title">波尾温码平衡打法</div></div>
+          <div class="icon-btn">✎</div>
+        </div>
+        <div class="meta-row">
+          <span>新澳六合彩</span><span>v2</span><span>11月19日更新</span>
+          <span class="pill pill-ok" style="margin-left:auto">挑法打法</span>
+        </div>
+        <div class="hairline"></div>
+        <div class="flat-sec">
+          <div class="sec-title">简介与挑法打法</div>
+          <div class="prose" style="margin-bottom:4px">聚焦波色切换与温号尾数回补，不做追热孤注。</div>
+          <div class="step-item"><div class="step-num">1</div><div>先看近 15–30 期红蓝绿波切换频率与 0–9 尾遗漏，筛出 3–4 个中温尾数。</div></div>
+          <div class="step-item"><div class="step-num">2</div><div>再结合当年 7 码生肖共现统计，选出 8–10 个特码及 2 组互补连肖。</div></div>
+        </div>
+        <div class="hairline"></div>
+        <div class="flat-sec">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <span class="sec-title" style="margin:0">经验提醒（1）</span>
+            <span style="font-size:11px;color:var(--faint)">纯文字提醒 · 不卡出单</span>
+          </div>
+          <div style="display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.55;color:var(--dim)">
+            <span class="pill pill-gold" style="flex-shrink:0;margin-top:2px">提醒</span>
+            <span>连开两期偏大号后注意回看 1–2 头小号，避免单边追冷尾。</span>
+          </div>
+        </div>
+        <div class="sub-group">
+          <div class="sub-row">
+            <div><div>往期复盘</div><div class="sub-desc">1 条 · 314期 特码命中</div></div>
+            <span style="color:var(--faint)">›</span>
+          </div>
+          <div class="sub-row">
+            <div><div>修改记录</div><div class="sub-desc">v2 · 11月19日 · AI 根据第 314 期复盘调整</div></div>
+            <span style="color:var(--faint)">›</span>
+          </div>
+        </div>
+        <div class="btn-gold enabled">使用此策略（立即发送至对话推演）</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note-footer">
+    <span>✔ 策略列表同步移除每卡「旧策略」徽标与四件套量化格子；新建/改版策略（ruleJson = null）均即建即生效、立即可用。</span>
+    <span>兼容：历史含 ruleJson 旧策略可正常查看、使用与改版</span>
+  </div>
+</div>
+
+<!-- VIEW 2: 对话预测卡 -->
+<div id="view-prediction" class="view-panel">
+  <div class="header">
+    <div>
+      <h1>预览 2/3 · 对话预测卡（改前 vs 改后）</h1>
+      <div class="sub">聚焦特码/连码/连肖与 AI「推演依据和逻辑」，新单彻底去除正式组合身份编号与筛选漏斗溯源块</div>
+    </div>
+    <div class="badge-top">新单无 combinationId · 兼容历史旧单</div>
+  </div>
+
+  <div class="compare-grid">
+    <div class="col-wrap">
+      <div class="col-label before"><span>改前（旧版）</span><span>绑死旧三段式与组合漏斗溯源</span></div>
+      <div class="phone">
+        <div class="glass-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="display:flex;align-items:center;gap:8px">
+              <strong style="font-size:14.5px">新澳六合彩 第 2026315 期</strong>
+              <span class="pill pill-gold">等待开奖</span>
+            </div>
+            <span class="icon-btn" style="width:26px;height:26px;font-size:12px">⎘</span>
+          </div>
+          <div style="font-size:12px;color:var(--dim);margin-top:6px">双波尾数打法 v2 · openai / gpt-5.1</div>
+
+          <div class="removed-box" style="margin-top:10px">
+            <span class="removed-tag">旧三段标签</span>
+            <div class="basis-line"><strong>策略：</strong>遵循波色切换机制...</div>
+            <div class="basis-line"><strong>特码：</strong>打分 Top10 候选池...</div>
+            <div class="basis-line"><strong>判断：</strong>综合 EV 净值满足门槛...</div>
+          </div>
+
+          <div style="margin-top:10px;background:var(--raise);border-radius:11px;padding:10px">
+            <div style="font-size:11.5px;color:var(--faint)">特码（6 码）</div>
+            <div class="balls">
+              <div class="ball-col"><div class="ball red">02</div><div class="ball-z">蛇</div></div>
+              <div class="ball-col"><div class="ball blue">14</div><div class="ball-z">蛇</div></div>
+              <div class="ball-col"><div class="ball green">21</div><div class="ball-z">狗</div></div>
+              <div class="ball-col"><div class="ball red">29</div><div class="ball-z">虎</div></div>
+              <div class="ball-col"><div class="ball blue">36</div><div class="ball-z">羊</div></div>
+              <div class="ball-col"><div class="ball green">44</div><div class="ball-z">猪</div></div>
+            </div>
+          </div>
+
+          <div class="removed-box" style="margin-top:10px">
+            <span class="removed-tag">拟移除新单溯源</span>
+            <div style="display:flex;justify-content:space-between;font-size:12px">
+              <strong>正式组合 #42 · 2026314 → 2026315</strong>
+              <span style="color:var(--gold)">展开 ▾</span>
+            </div>
+            <div style="font-size:11px;color:var(--faint);margin-top:4px">
+              规则漏斗：全49码 → [非0头]=39 → [打分Top10]=10 · 合流: layer
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arrow-col">➔</div>
+
+    <div class="col-wrap">
+      <div class="col-label after"><span>改后（清零重塑）</span><span>纯净选号展示 + 单一推演依据和逻辑</span></div>
+      <div class="phone light">
+        <div class="glass-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="display:flex;align-items:center;gap:8px">
+              <strong style="font-size:14.5px;color:#141A2E">新澳六合彩 第 2026315 期</strong>
+              <span class="pill" style="background:rgba(192,138,30,0.16);color:#9B6D0C">等待开奖</span>
+            </div>
+            <span class="icon-btn" style="background:rgba(20,30,70,0.06);color:#5B6378;width:26px;height:26px;font-size:12px">⎘</span>
+          </div>
+          <div style="font-size:12px;color:#5B6378;margin-top:6px">双波尾数轮动打法 v2 · 模型自主推演</div>
+
+          <div class="kept-box" style="margin-top:10px;background:rgba(27,142,130,0.05)">
+            <span class="kept-tag">单一依据</span>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div style="display:flex;align-items:center;gap:6px">
+                <span class="pill" style="background:rgba(20,30,70,0.09);color:#141A2E;font-size:10px">推演依据和逻辑</span>
+                <span style="font-size:11px;color:#5B6378">近30期绿波转红蓝窗口...</span>
+              </div>
+              <span style="font-size:11px;color:#C08A1E;font-weight:700">收起 ▴</span>
+            </div>
+            <div style="font-size:12px;line-height:1.55;color:#2E364D;margin-top:6px">
+              近 30 期绿波连开 2 期后下期红/蓝波共出现 9/12 次；结合 2/4/6 尾当前遗漏 6–9 期，选取均衡温码 6 个，连码防 05·17 同出。
+            </div>
+          </div>
+
+          <div style="margin-top:10px;background:rgba(20,30,70,0.04);border-radius:11px;padding:10px">
+            <div style="font-size:11.5px;color:#5B6378;font-weight:600">特码（6 码）</div>
+            <div class="balls">
+              <div class="ball-col"><div class="ball red">02</div><div class="ball-z">马</div></div>
+              <div class="ball-col"><div class="ball blue">14</div><div class="ball-z">马</div></div>
+              <div class="ball-col"><div class="ball green">21</div><div class="ball-z">猪</div></div>
+              <div class="ball-col"><div class="ball red">29</div><div class="ball-z">兔</div></div>
+              <div class="ball-col"><div class="ball blue">36</div><div class="ball-z">猴</div></div>
+              <div class="ball-col"><div class="ball green">44</div><div class="ball-z">鼠</div></div>
+            </div>
+            <div style="margin-top:9px;padding-top:8px;border-top:1px solid rgba(16,24,60,0.08);font-size:12px;color:#141A2E">
+              <div style="margin-bottom:4px"><span style="color:#5B6378">连码：</span><strong>05 · 17</strong> &nbsp;|&nbsp; <strong>14 · 29 · 36</strong></div>
+              <div><span style="color:#5B6378">连肖：</span><strong>马 · 兔</strong> &nbsp;|&nbsp; <strong>猪 · 猴</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note-footer">
+    <span>✔ 新单保存前需先展示推演与选号并询问「是否保存本期预测单？」；右侧同时示意 App 浅色主题卡片质感。</span>
+    <span>兼容：历史带三段依据或 combinationId 的旧预测单照常可读</span>
+  </div>
+</div>
+
+<!-- VIEW 3: 复盘列表与详情页（完全无卡片平铺） -->
+<div id="view-review" class="view-panel">
+  <div class="header">
+    <div>
+      <h1>预览 3/3 · 复盘列表与详情页（改前 vs 改后）</h1>
+      <div class="sub">复盘详情彻底取消所有卡片套框，采用清爽平铺正文排版；去掉决策审批标签、机械排名诊断与措施写入徽标</div>
+    </div>
+    <div class="badge-top">零卡片包裹 · 清爽平铺正文</div>
+  </div>
+
+  <div class="compare-grid">
+    <div class="col-wrap">
+      <div class="col-label before"><span>改前（旧版）</span><span>多层卡片套框、审批标签与机械诊断</span></div>
+      <div class="phone">
+        <div class="topbar">
+          <div class="icon-btn">‹</div>
+          <div style="text-align:center">
+            <div class="title">预测复盘</div>
+            <div class="subtitle">新澳 第 314 期 · 波尾温码打法 v2</div>
+          </div>
+          <div class="icon-btn">⎘</div>
+        </div>
+        <div class="glass-card">
+          <div style="font-size:15px;font-weight:700;color:var(--live)">本期未中</div>
+          <div class="removed-box" style="margin-top:8px;padding:7px 9px">
+            <span class="removed-tag">旧诊断</span>
+            <div style="font-size:11.5px;color:var(--dim)">特码未命中 · 规则打分第 18 名（最弱项：尾数遗漏）</div>
+          </div>
+          <div style="margin-top:8px">
+            <div class="play-row"><span>特码（10码）</span><span style="color:var(--live)">未中 · 开 19</span></div>
+            <div class="play-row"><span>二连肖（2组）</span><span style="color:var(--faint)">未中</span></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="pill pill-red">未中</span>
+          <div class="removed-box" style="padding:3px 9px;display:inline-flex">
+            <span class="pill pill-gold">决策：微调</span>
+          </div>
+        </div>
+        <div class="glass-card">
+          <div class="sec-title">复盘根因</div>
+          <div style="font-size:13px;line-height:1.5">高估冷尾回补节奏，忽略 1 头连码跨期热态。</div>
+        </div>
+        <div class="removed-box">
+          <span class="removed-tag">审批状态徽标</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px">
+            <span>减少冷尾权重，保留温号尾</span>
+            <span class="pill pill-gold">已写入</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arrow-col">➔</div>
+
+    <div class="col-wrap">
+      <div class="col-label after"><span>改后（清零重塑）</span><span>无卡片平铺结果 + 三段复盘 + 文字提醒</span></div>
+      <div class="phone">
+        <div class="topbar">
+          <div class="icon-btn">‹</div>
+          <div style="text-align:center">
+            <div class="title">预测复盘</div>
+            <div class="subtitle">新澳 第 314 期 · 波尾温码打法 v2</div>
+          </div>
+          <div class="icon-btn">⎘</div>
+        </div>
+
+        <!-- 无卡片：直接平铺结果摘要与各玩法对照 -->
+        <div class="flat-sec">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:16px;font-weight:700;color:var(--live)">未中</span>
+              <span class="pill pill-red">特码未中</span>
+            </div>
+            <span style="font-size:12px;color:var(--faint)">开奖特码 19（牛）</span>
+          </div>
+          <div class="play-row"><span>特码（6码）</span><span style="color:var(--live)">未中 · 开 19</span></div>
+          <div class="play-row"><span>二连肖（2组）</span><span style="color:var(--faint)">未中</span></div>
+        </div>
+
+        <div class="hairline"></div>
+
+        <!-- 无卡片：直接平铺三段复盘正文 -->
+        <div class="flat-sec">
+          <div class="sec-title">复盘根因</div>
+          <div class="prose">单边押注 2/4/6 偶尾冷门回补，未覆盖 1 头单尾温区。</div>
+
+          <div class="sec-title" style="margin-top:12px">详细分析</div>
+          <div class="prose-dim">实际开出 19（9尾·牛·蓝波），此前 1 头连续 4 期出现于平码却未切入特码观察，选号过于集中于偶尾。</div>
+
+          <div class="sec-title" style="margin-top:12px">改善结论</div>
+          <div class="prose">后续选码维持偶尾与奇尾均衡搭配，每期检查平码高频头数切换情况。</div>
+        </div>
+
+        <div class="hairline"></div>
+
+        <!-- 无卡片：平铺关联经验提醒 -->
+        <div class="flat-sec">
+          <div class="sec-title">经验提醒</div>
+          <div class="prose-dim">• 连续押注单一奇偶尾易漏掉温区切换，特码池应保持奇偶尾至少 3:3 覆盖。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note-footer">
+    <span>✔ 复盘详情页零卡片套框，列表行同步去掉「· 继续使用 / 微调 / 换新策略」，仅显示期号、中奖/未中结果与日期。</span>
+    <span>兼容：历史带 measuresJson 措施的旧复盘可继续平铺展示纯文字内容</span>
+  </div>
+</div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const v = params.get('view') || 'strategy';
+  const el = document.getElementById('view-' + v) || document.getElementById('view-strategy');
+  el.classList.add('active');
+</script>
+</body>
+</html>

@@ -1,3 +1,5 @@
+import com.android.build.api.variant.HasUnitTestBuilder
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -80,6 +82,14 @@ android {
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+// Compose Preview (AGP 9.5) needs a unit-test component for every variant
+// (debug/release/benchmark) to package resources/themes into the resource APK.
+androidComponents {
+    beforeVariants(selector().all()) { variant ->
+        (variant as HasUnitTestBuilder).enableUnitTest = true
+    }
 }
 
 dependencies {
